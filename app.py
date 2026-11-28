@@ -228,7 +228,7 @@ usecases["Enabled Status"] = (
     .apply(
         lambda x:
         "Enabled"
-        if x.upper() == "T"
+        if x.upper() == "True"
         else "Disabled"
     )
 )
