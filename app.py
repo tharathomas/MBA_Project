@@ -108,7 +108,7 @@ enabled_usecases = len(
         usecases["is_enabled"]
         .astype(str)
         .str.upper()
-        .eq("True")
+        .eq("TRUE")
     ]
 )
 
@@ -228,7 +228,7 @@ usecases["Enabled Status"] = (
     .apply(
         lambda x:
         "Enabled"
-        if x.upper() == "True"
+        if x.upper() == "TRUE"
         else "Disabled"
     )
 )
