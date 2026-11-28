@@ -108,7 +108,7 @@ enabled_usecases = len(
         usecases["is_enabled"]
         .astype(str)
         .str.upper()
-        .eq("T")
+        .eq("True")
     ]
 )
 
