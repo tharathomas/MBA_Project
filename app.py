@@ -243,7 +243,166 @@ st.plotly_chart(
     fig4,
     use_container_width=True
 )
+# ==========================================
+# ANALYST PERFORMANCE DASHBOARD
+# ==========================================
 
+st.divider()
+st.subheader("👨‍💻 Analyst Status Dashboard")
+
+import re
+
+# Clean datetime strings like Nov 10th 2026
+def clean_date(date_str):
+    if pd.isna(date_str):
+        return None
+    date_str = str(date_str)
+    date_str = re.sub(r'(\d+)(st|nd|rd|th)', r'\1', date_str)
+    return pd.to_datetime(date_str, errors="coerce")
+
+analyst_df = alerts.copy()
+
+analyst_df["Observation_DT"] = analyst_df["Observation Time"].apply(clean_date)
+analyst_df["End_DT"] = analyst_df["End Time"].apply(clean_date)
+
+now = pd.Timestamp.now()
+
+# Duration Calculation
+analyst_df["Duration_Hrs"] = analyst_df.apply(
+    lambda row:
+        (
+            (row["End_DT"] - row["Observation_DT"]).total_seconds() / 3600
+            if row["Status"] == "Resolved" and pd.notnull(row["End_DT"])
+            else
+            (now - row["Observation_DT"]).total_seconds() / 3600
+            if pd.notnull(row["Observation_DT"])
+            else 0
+        ),
+    axis=1
+)
+
+analysts = analyst_df["Analyst"].dropna().unique()
+
+summary = []
+
+for analyst in analysts:
+
+    user_df = analyst_df[analyst_df["Analyst"] == analyst]
+
+    inprogress = len(
+        user_df[user_df["Status"].str.upper() == "IN PROGRESS"]
+    )
+
+    review = len(
+        user_df[user_df["Status"].str.upper() == "REVIEW"]
+    )
+
+    resolved = len(
+        user_df[user_df["Status"].str.upper() == "RESOLVED"]
+    )
+
+    inprogress_24 = len(
+        user_df[
+            (user_df["Status"].str.upper() == "IN PROGRESS")
+            & (user_df["Duration_Hrs"] > 24)
+        ]
+    )
+
+    review_24 = len(
+        user_df[
+            (user_df["Status"].str.upper() == "REVIEW")
+            & (user_df["Duration_Hrs"] > 24)
+        ]
+    )
+
+    resolved_24 = len(
+        user_df[
+            (user_df["Status"].str.upper() == "RESOLVED")
+            & (user_df["Duration_Hrs"] > 24)
+        ]
+    )
+
+    summary.append([
+        analyst,
+        inprogress,
+        review,
+        resolved,
+        inprogress_24,
+        review_24,
+        resolved_24
+    ])
+
+analyst_summary = pd.DataFrame(
+    summary,
+    columns=[
+        "Analyst",
+        "In Progress",
+        "Review",
+        "Resolved",
+        "In Progress >24Hr",
+        "Review >24Hr",
+        "Resolved >24Hr"
+    ]
+)
+
+# TABLE
+st.dataframe(
+    analyst_summary,
+    use_container_width=True,
+    height=300
+)
+
+# GRAPH
+graph_df = analyst_summary.melt(
+    id_vars=["Analyst"],
+    value_vars=[
+        "In Progress",
+        "Review",
+        "Resolved"
+    ],
+    var_name="Status",
+    value_name="Count"
+)
+
+fig_analyst = px.bar(
+    graph_df,
+    x="Analyst",
+    y="Count",
+    color="Status",
+    barmode="group",
+    title="Alerts by Analyst and Status"
+)
+
+st.plotly_chart(
+    fig_analyst,
+    use_container_width=True
+)
+
+# SLA >24 Hours Graph
+sla_df = analyst_summary.melt(
+    id_vars=["Analyst"],
+    value_vars=[
+        "In Progress >24Hr",
+        "Review >24Hr",
+        "Resolved >24Hr"
+    ],
+    var_name="Category",
+    value_name="Count"
+)
+
+fig_sla = px.bar(
+    sla_df,
+    x="Analyst",
+    y="Count",
+    color="Category",
+    barmode="group",
+    title="Alerts >24 Hours by Analyst"
+)
+
+st.plotly_chart(
+    fig_sla,
+    use_container_width=True
+)
 # ==========================================
 # ALERTS TABLE
 # ==========================================
